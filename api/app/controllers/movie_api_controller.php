@@ -23,6 +23,9 @@ class MovieAPIController {
         }
     }
 
+   
+
+
     public function addMovie() {
         $body = json_decode(file_get_contents('php://input'));
         if (!$body) {
@@ -53,7 +56,45 @@ class MovieAPIController {
     }
 
     public function getAllMovies() {
-        $movies = $this->model->getAllMovies();
+        $sort = $_GET['sort'] ?? null;
+        $order = $_GET['order'] ?? 'ASC';
+
+        $page = isset($_GET['page']) ? (int)$_GET['page'] : null;
+        $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : null;
+        
+        if ($limit !== null && $limit <= 0) {
+            return $this->view->response(['error' => 'limit debe ser mayor a 0'], 400);
+        }
+
+        $movies = $this->model->getAllMovies($sort, $order, $page, $limit);
         $this->view->response($movies, 200);
     }
+    public function editMovie($id) {
+        if (!is_numeric($id)) {
+            return $this->view->response(['error' => 'ID inválido'], 400);
+        }
+
+        $movie = $this->model->getMovieById($id);
+        if (!$movie) {
+            return $this->view->response(['error' => 'Película no encontrada'], 404);
+        }
+
+        $body = json_decode(file_get_contents("php://input"));
+
+        if (!$body) {
+            return $this->view->response(['error' => 'JSON inválido'], 400);
+        }
+
+        $titulo = $body->titulo ?? $movie->titulo;
+        $director = $body->director ?? $movie->director;
+        $anio = $body->año ?? $movie->año;
+        $descripcion = $body->descripcion ?? $movie->descripcion;
+        $duracion = $body->duracion ?? $movie->duracion;
+        $genero_id = $body->genero_id ?? $movie->genero_id;
+
+        $this->model->updateMovie($id, $titulo, $director, $anio, $descripcion, $duracion, $genero_id);
+
+        return $this->view->response(['message' => 'Película actualizada'], 200);
+}
+
 }

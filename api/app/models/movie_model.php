@@ -28,14 +28,37 @@ class MovieModel extends Model {
         return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
-    public function getAllMovies($orderBy = null, $dir = 'ASC') {
-        $allowed = ['id','titulo','año','duracion'];
-        $sql = "SELECT p.*, g.nombre AS genero_nombre FROM peliculas p LEFT JOIN generos g ON p.genero_id = g.id";
-        if ($orderBy && in_array($orderBy, $allowed)) {
+   public function getAllMovies($orderBy = null, $dir = 'ASC', $page = null, $limit = null) {
+
+        $allowedFields = ['id', 'titulo', 'director', 'año', 'duracion', 'genero_id'];
+
+        if ($orderBy && !in_array($orderBy, $allowedFields)) {
+            return [];
+        }
+
+        $sql = "SELECT p.*, g.nombre AS genero_nombre 
+                FROM peliculas p 
+                LEFT JOIN generos g ON p.genero_id = g.id";
+
+        if ($orderBy) {
             $dir = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
             $sql .= " ORDER BY p.$orderBy $dir";
         }
+
+        if ($page !== null && $limit !== null) {
+            $offset = ($page - 1) * $limit;
+            $sql .= " LIMIT $limit OFFSET $offset";
+        }
+
         $stmt = $this->db->query($sql);
         return $stmt->fetchAll(PDO::FETCH_OBJ);
+}
+    public function updateMovie($id, $titulo, $director, $anio, $descripcion, $duracion, $genero_id) {
+        $query = $this->db->prepare('UPDATE peliculas 
+                                    SET titulo=?, director=?, año=?, descripcion=?, duracion=?, genero_id=?
+                                    WHERE id=?');
+        return $query->execute([$titulo, $director, $anio, $descripcion, $duracion, $genero_id, $id]);
     }
+
+
 }
